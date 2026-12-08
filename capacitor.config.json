@@ -1,0 +1,6 @@
+{
+  "appId": "com.kanamemo.app",
+  "appName": "Kana Memo",
+  "webDir": "www",
+  "android": { "backgroundColor": "#f1f3fb" }
+}
