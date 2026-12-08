@@ -1,0 +1,54 @@
+name: Compilar APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Instalar dependencias
+        run: npm install
+
+      - name: Preparar la página y las tipografías
+        run: node scripts/prepare-www.mjs
+
+      - name: Crear el proyecto Android
+        run: npx cap add android
+
+      - name: Aplicar el icono
+        run: |
+          cp -r icons/mipmap-* android/app/src/main/res/
+          cp icons/values/ic_launcher_background.xml android/app/src/main/res/values/
+
+      - name: Sincronizar
+        run: npx cap sync android
+
+      - name: Compilar el APK
+        run: ./gradlew assembleDebug
+        working-directory: android
+
+      - name: Publicar en Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk kana-memo.apk
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest kana-memo.apk --title "Kana Memo" --notes "APK de Kana Memo para instalar en Android." --target "$GITHUB_SHA"
